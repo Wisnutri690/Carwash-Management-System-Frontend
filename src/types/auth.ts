@@ -10,8 +10,8 @@ export interface Admin {
 
 }
 
-export interface AuthRespose {
-    succes: boolean;
+export interface AuthResponse {
+    success: boolean;
     message: string;
     data: {
         admin: Admin;
