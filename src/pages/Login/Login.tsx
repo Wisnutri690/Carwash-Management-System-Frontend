@@ -1,6 +1,7 @@
 import { HiOutlineMail, HiOutlineLockClosed, HiOutlineEye, HiOutlineEyeOff } from "react-icons/hi";
 import { useState } from "react";
 import { login } from "../../services/authService";
+import { useNavigate } from "react-router-dom";
 
 const Login = () => {
   const [email, setEmail] = useState("");
@@ -8,6 +9,8 @@ const Login = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
+
+  const navigate = useNavigate();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -26,9 +29,8 @@ const Login = () => {
       if (response.success) {
         localStorage.setItem("token", response.data.token);
         localStorage.setItem("admin", JSON.stringify(response.data.admin));
+        navigate("/dashboard", { replace: true });
       }
-
-      alert(`Login Berhasil! Selamat Bekerja, ${response.data.admin.name}`);
 
     } catch (error: any) {
       const message = error.response?.data?.message
