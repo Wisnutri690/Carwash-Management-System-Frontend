@@ -1,9 +1,16 @@
-function app() {
-  return(
-    <div className="min-h-screen">
-      <h1> CarWash Managament App</h1>
-    </div>
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import Login from "./pages/Login/Login";
+
+function App() {
+  return (
+    <BrowserRouter>
+      <Routes>
+        <Route path="/login" element={<Login />} />
+
+        <Route path="*" element={<Navigate to="/login" replace />} />
+      </Routes>
+    </BrowserRouter>
   );
 }
 
-export default app;
+export default App;
