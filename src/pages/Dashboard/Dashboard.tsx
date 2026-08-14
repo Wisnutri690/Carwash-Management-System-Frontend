@@ -48,9 +48,7 @@ const Dashboard = () => {
     .filter((o) => o.paymentStatus === "PAID")
     .reduce((sum, o) => sum + Number(o.totalPrice), 0);
 
-  const activeWashCount = orders.filter(
-    (o) => o.status === "IN_PROGRESS" || o.status === "WAITING"
-  ).length;
+  const activeWashCount = orders.filter((o) => o.status === "IN_PROGRESS" || o.status === "WAITING").length;
 
   const getOrderStatusConfig = (status: OrderStatus, paymentStatus: string) => {
     switch (status) {
@@ -107,15 +105,15 @@ const Dashboard = () => {
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 pb-6 border-b border-neutral-800/80">
         <div>
           <h1 className="text-3xl md:text-4xl font-extrabold tracking-[0.2em] text-white mb-1">
-            Dashboard<span className="text-purple-500">.</span>
+            Dashboard
+            <span className="text-purple-500">.</span>
           </h1>
           <p className="text-sm text-neutral-400">Ringkasan operasional dan aktivitas utama APEX Carwash</p>
         </div>
         <button
           onClick={fetchDashboardData}
-          className="self-start md:self-auto text-xs px-4 py-2.5 bg-neutral-900 hover:bg-neutral-800 border border-neutral-700 text-neutral-300 rounded-xl transition-all font-semibold"
-        >
-          🔄 Refresh Data
+          className="self-start md:self-auto text-xs px-4 py-2.5 bg-neutral-900 hover:bg-neutral-800 border border-neutral-700 text-neutral-300 rounded-xl transition-all font-semibold">
+          Refresh Data
         </button>
       </div>
 
@@ -125,7 +123,7 @@ const Dashboard = () => {
             <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-extrabold uppercase tracking-[0.2em] bg-purple-500/10 border border-purple-500/30 text-purple-400">
               <HiOutlineSparkles className="w-3.5 h-3.5" /> Welcome Back
             </span>
-            <span className="text-xs font-mono text-neutral-500">APEX Management v1.0</span>
+            <span className="text-xs font-mono text-neutral-500">APEX Carwash Management App</span>
           </div>
 
           <h2 className="text-2xl md:text-4xl font-extrabold text-white tracking-tight">
@@ -139,8 +137,7 @@ const Dashboard = () => {
           <div className="pt-2 flex flex-wrap items-center gap-4">
             <button
               onClick={() => navigate("/customers")}
-              className="flex items-center gap-2.5 bg-purple-600 hover:bg-purple-500 text-white font-extrabold text-xs px-6 py-3.5 rounded-2xl transition-all shadow-[0_0_20px_rgba(168,85,247,0.4)] hover:scale-105"
-            >
+              className="flex items-center gap-2.5 bg-purple-600 hover:bg-purple-500 text-white font-extrabold text-xs px-6 py-3.5 rounded-2xl transition-all shadow-[0_0_20px_rgba(168,85,247,0.4)] hover:scale-105">
               <HiOutlineUsers className="w-4 h-4" /> Kelola Pelanggan
             </button>
           </div>
@@ -150,8 +147,7 @@ const Dashboard = () => {
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
         <div
           onClick={() => navigate("/customers")}
-          className="relative bg-neutral-950 border border-neutral-800/80 rounded-3xl p-6 shadow-[0_0_25px_rgba(0,0,0,0.8)] hover:border-purple-500/60 hover:-translate-y-1.5 hover:shadow-[0_0_30px_rgba(168,85,247,0.2)] transition-all duration-300 group overflow-hidden cursor-pointer active:scale-95"
-        >
+          className="relative bg-neutral-950 border border-neutral-800/80 rounded-3xl p-6 shadow-[0_0_25px_rgba(0,0,0,0.8)] hover:border-purple-500/60 hover:-translate-y-1.5 hover:shadow-[0_0_30px_rgba(168,85,247,0.2)] transition-all duration-300 group overflow-hidden cursor-pointer active:scale-95">
           <div className="absolute top-0 left-0 w-1 h-full bg-purple-500 rounded-l-3xl" />
           <div className="flex items-center justify-between mb-4">
             <span className="text-xs font-semibold uppercase tracking-wider text-neutral-400">Total Pelanggan</span>
@@ -165,8 +161,7 @@ const Dashboard = () => {
 
         <div
           onClick={() => navigate("/orders")}
-          className="relative bg-neutral-950 border border-neutral-800/80 rounded-3xl p-6 shadow-[0_0_25px_rgba(0,0,0,0.8)] hover:border-emerald-500/60 hover:-translate-y-1.5 hover:shadow-[0_0_30px_rgba(16,185,129,0.2)] transition-all duration-300 group overflow-hidden cursor-pointer active:scale-95"
-        >
+          className="relative bg-neutral-950 border border-neutral-800/80 rounded-3xl p-6 shadow-[0_0_25px_rgba(0,0,0,0.8)] hover:border-emerald-500/60 hover:-translate-y-1.5 hover:shadow-[0_0_30px_rgba(16,185,129,0.2)] transition-all duration-300 group overflow-hidden cursor-pointer active:scale-95">
           <div className="absolute top-0 left-0 w-1 h-full bg-emerald-500 rounded-l-3xl" />
           <div className="flex items-center justify-between mb-4">
             <span className="text-xs font-semibold uppercase tracking-wider text-neutral-400">Pendapatan Lunas</span>
@@ -182,8 +177,7 @@ const Dashboard = () => {
 
         <div
           onClick={() => navigate("/orders")}
-          className="relative bg-neutral-950 border border-neutral-800/80 rounded-3xl p-6 shadow-[0_0_25px_rgba(0,0,0,0.8)] hover:border-blue-500/60 hover:-translate-y-1.5 hover:shadow-[0_0_30px_rgba(59,130,246,0.2)] transition-all duration-300 group overflow-hidden cursor-pointer active:scale-95"
-        >
+          className="relative bg-neutral-950 border border-neutral-800/80 rounded-3xl p-6 shadow-[0_0_25px_rgba(0,0,0,0.8)] hover:border-blue-500/60 hover:-translate-y-1.5 hover:shadow-[0_0_30px_rgba(59,130,246,0.2)] transition-all duration-300 group overflow-hidden cursor-pointer active:scale-95">
           <div className="absolute top-0 left-0 w-1 h-full bg-blue-500 rounded-l-3xl" />
           <div className="flex items-center justify-between mb-4">
             <span className="text-xs font-semibold uppercase tracking-wider text-neutral-400">Total Transaksi</span>
@@ -197,8 +191,7 @@ const Dashboard = () => {
 
         <div
           onClick={() => navigate("/orders")}
-          className="relative bg-neutral-950 border border-neutral-800/80 rounded-3xl p-6 shadow-[0_0_25px_rgba(0,0,0,0.8)] hover:border-amber-500/60 hover:-translate-y-1.5 hover:shadow-[0_0_30px_rgba(245,158,11,0.2)] transition-all duration-300 group overflow-hidden cursor-pointer active:scale-95"
-        >
+          className="relative bg-neutral-950 border border-neutral-800/80 rounded-3xl p-6 shadow-[0_0_25px_rgba(0,0,0,0.8)] hover:border-amber-500/60 hover:-translate-y-1.5 hover:shadow-[0_0_30px_rgba(245,158,11,0.2)] transition-all duration-300 group overflow-hidden cursor-pointer active:scale-95">
           <div className="absolute top-0 left-0 w-1 h-full bg-amber-500 rounded-l-3xl" />
           <div className="flex items-center justify-between mb-4">
             <span className="text-xs font-semibold uppercase tracking-wider text-neutral-400">Antrean Aktif</span>
@@ -214,7 +207,7 @@ const Dashboard = () => {
       <div className="space-y-4">
         <div className="flex items-center justify-between">
           <h3 className="text-xs font-extrabold text-purple-400 tracking-[0.2em] uppercase">
-            Status Order & Transaksi Real-time (API Backend)
+            Status Order & Transaksi Real-time
           </h3>
           <span className="text-xs font-mono text-neutral-500">Total: {orders.length} Order</span>
         </div>
@@ -234,15 +227,12 @@ const Dashboard = () => {
             {orders.map((order) => {
               const statusConfig = getOrderStatusConfig(order.status, order.paymentStatus);
               const Icon = statusConfig.icon;
-              const servicesList = order.orderItems
-                .map((item) => item.service.name)
-                .join(", ");
+              const servicesList = order.orderItems.map((item) => item.service.name).join(", ");
 
               return (
                 <div
                   key={order.id}
-                  className={`group relative bg-neutral-950 border border-neutral-800/80 rounded-3xl p-6 shadow-[0_0_25px_rgba(0,0,0,0.85)] ${statusConfig.border} hover:-translate-y-1.5 transition-all duration-300 flex flex-col justify-between overflow-hidden`}
-                >
+                  className={`group relative bg-neutral-950 border border-neutral-800/80 rounded-3xl p-6 shadow-[0_0_25px_rgba(0,0,0,0.85)] ${statusConfig.border} hover:-translate-y-1.5 transition-all duration-300 flex flex-col justify-between overflow-hidden`}>
                   <div className={`absolute top-0 left-0 w-1.5 h-full ${statusConfig.leftBorder} rounded-l-3xl`} />
 
                   <div>
@@ -254,10 +244,8 @@ const Dashboard = () => {
                         <span className="text-[10px] font-mono text-neutral-500 uppercase tracking-widest block">
                           #ORD-{String(order.id).padStart(3, "0")}
                         </span>
-                        <span className={`text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-md border ${order.paymentStatus === "PAID"
-                            ? "bg-emerald-950/60 border-emerald-500/30 text-emerald-400"
-                            : "bg-amber-950/60 border-amber-500/30 text-amber-400"
-                          }`}>
+                        <span className={`text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-md border ${order.paymentStatus === "PAID" ?
+                          "bg-emerald-950/60 border-emerald-500/30 text-emerald-400" : "bg-amber-950/60 border-amber-500/30 text-amber-400"}`}>
                           {order.paymentStatus === "PAID" ? "Lunas" : "Belum Bayar"}
                         </span>
                       </div>
@@ -267,10 +255,10 @@ const Dashboard = () => {
                       {order.customer?.name || "Pelanggan Tanpa Nama"}
                     </h4>
                     <p className="text-xs text-neutral-400 font-semibold mb-1">
-                      📱 {order.customer?.phone || "-"}
+                      {order.customer?.phone || "-"}
                     </p>
                     <p className="text-xs text-neutral-500 mb-3 font-mono">
-                      🚘 {order.vehicle ? `${order.vehicle.brand} ${order.vehicle.model} (${order.vehicle.plateNumber})` : "Kendaraan -"}
+                      {order.vehicle ? `${order.vehicle.brand} ${order.vehicle.model} (${order.vehicle.plateNumber})` : "Kendaraan -"}
                     </p>
 
                     <div className="space-y-2 text-xs bg-neutral-900/90 border border-neutral-800 p-3.5 rounded-2xl">
