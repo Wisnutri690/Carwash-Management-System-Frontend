@@ -188,8 +188,8 @@ const CustomerList = () => {
                         <button
                             onClick={() => setViewMode("grid")}
                             className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold transition-all ${viewMode === "grid"
-                                    ? "bg-purple-600 text-white shadow-md"
-                                    : "text-neutral-400 hover:text-white"
+                                ? "bg-purple-600 text-white shadow-md"
+                                : "text-neutral-400 hover:text-white"
                                 }`}
                             title="Tampilan Kartu (Grid)"
                         >
@@ -200,8 +200,8 @@ const CustomerList = () => {
                         <button
                             onClick={() => setViewMode("table")}
                             className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold transition-all ${viewMode === "table"
-                                    ? "bg-purple-600 text-white shadow-md"
-                                    : "text-neutral-400 hover:text-white"
+                                ? "bg-purple-600 text-white shadow-md"
+                                : "text-neutral-400 hover:text-white"
                                 }`}
                             title="Tampilan Tabel Modern"
                         >
