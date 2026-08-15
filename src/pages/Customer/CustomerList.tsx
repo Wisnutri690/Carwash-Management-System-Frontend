@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 import {
     HiOutlineUserAdd,
     HiOutlineSearch,
@@ -11,7 +12,8 @@ import {
     HiOutlineTruck,
     HiOutlineViewGrid,
     HiOutlineViewList,
-    HiOutlineExclamationCircle
+    HiOutlineExclamationCircle,
+    HiOutlineArrowLeft
 } from "react-icons/hi";
 import {
     getCustomer, createCustomer, updateCustomer, deleteCustomer
@@ -19,6 +21,7 @@ import {
 import type { Customer, CreateCustomerPayload } from "../../types/customer";
 
 const CustomerList = () => {
+    const navigate = useNavigate();
     const [customers, setCustomers] = useState<Customer[]>([]);
     const [filteredCustomers, setFilteredCustomers] = useState<Customer[]>([]);
     const [searchQuery, setSearchQuery] = useState("");
@@ -138,11 +141,21 @@ const CustomerList = () => {
             <div className="absolute top-0 right-1/4 w-[500px] h-[500px] bg-purple-900/20 blur-[160px] pointer-events-none rounded-full" />
 
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 pb-6 border-b border-neutral-800/80">
-                <div>
-                    <h1 className="text-3xl md:text-4xl font-extrabold tracking-[0.2em] text-white mb-1">
-                        Pelanggan<span className="text-purple-500">.</span>
-                    </h1>
-                    <p className="text-sm text-neutral-400">Kelola data dan profil seluruh pelanggan APEX Carwash</p>
+                <div className="flex items-center gap-4">
+                    <button
+                        onClick={() => navigate("/dashboard")}
+                        className="flex items-center justify-center gap-2 bg-neutral-900/90 hover:bg-neutral-800 border border-neutral-800 hover:border-purple-500/50 text-neutral-400 hover:text-white px-3.5 py-3 rounded-2xl transition-all duration-300 shadow-lg group"
+                        title="Kembali ke Dashboard"
+                    >
+                        <HiOutlineArrowLeft className="w-5 h-5 group-hover:-translate-x-1 transition-transform" />
+                        <span className="text-xs font-extrabold hidden sm:inline">Kembali</span>
+                    </button>
+                    <div>
+                        <h1 className="text-3xl md:text-4xl font-extrabold tracking-[0.2em] text-white mb-1">
+                            Pelanggan<span className="text-purple-500">.</span>
+                        </h1>
+                        <p className="text-sm text-neutral-400">Kelola data dan profil seluruh pelanggan APEX Carwash</p>
+                    </div>
                 </div>
 
                 <button
@@ -175,8 +188,8 @@ const CustomerList = () => {
                         <button
                             onClick={() => setViewMode("grid")}
                             className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold transition-all ${viewMode === "grid"
-                                    ? "bg-purple-600 text-white shadow-md"
-                                    : "text-neutral-400 hover:text-white"
+                                ? "bg-purple-600 text-white shadow-md"
+                                : "text-neutral-400 hover:text-white"
                                 }`}
                             title="Tampilan Kartu (Grid)"
                         >
@@ -187,8 +200,8 @@ const CustomerList = () => {
                         <button
                             onClick={() => setViewMode("table")}
                             className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold transition-all ${viewMode === "table"
-                                    ? "bg-purple-600 text-white shadow-md"
-                                    : "text-neutral-400 hover:text-white"
+                                ? "bg-purple-600 text-white shadow-md"
+                                : "text-neutral-400 hover:text-white"
                                 }`}
                             title="Tampilan Tabel Modern"
                         >
