@@ -5,6 +5,7 @@ import CustomerList from "./pages/Customer/CustomerList";
 import VehicleList from "./pages/Vehicle/VehicleList";
 import ServiceList from "./pages/Service/ServiceList";
 import StaffList from "./pages/Staff/StaffList";
+import OrderList from "./pages/Order/OrderList";
 import ProtectedRoute from "./components/ProtectedRoute";
 import MainLayout from "./layouts/MainLayout";
 
@@ -21,6 +22,7 @@ function App() {
             <Route path="/vehicles" element={<VehicleList />} />
             <Route path="/services" element={<ServiceList />} />
             <Route path="/staff" element={<StaffList />} />
+            <Route path="/orders" element={<OrderList />} />
           </Route>
         </Route>
 

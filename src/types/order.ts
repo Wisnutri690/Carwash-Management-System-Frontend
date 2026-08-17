@@ -1,52 +1,30 @@
 import type { Customer } from "./customer";
+import type { Vehicle } from "./vehicle";
+import type { Staff } from "./staff";
+import type { Service } from "./service";
 
 export type OrderStatus = "WAITING" | "IN_PROGRESS" | "COMPLETED" | "CANCELLED";
 export type PaymentStatus = "UNPAID" | "PAID";
 export type PaymentMethod = "CASH" | "QRIS" | "TRANSFER";
 
-export interface Vehicle {
-    id: number;
-    plateNumber: string;
-    brand: string;
-    model: string;
-    color?: string;
-    year?: number;
-    customerId: number;
-}
-
-export interface Staff {
-    id: number;
-    name: string;
-    phone?: string;
-    isActive: boolean;
-}
-
-export interface Service {
-    id: number;
-    name: string;
-    description?: string;
-    price: number;
-    duration: number;
-    isActive: boolean;
-}
-
 export interface OrderItem {
-    id: number;
-    orderId: number;
-    serviceId: number;
+    id: string | number;
+    orderId: string | number;
+    serviceId: string | number;
     quantity: number;
     price: number;
     subtotal: number;
     service: Service;
 }
+
 export interface Order {
-    id: number;
-    customerId: number;
+    id: string | number;
+    customerId: string | number;
     customer: Customer;
-    vehicleId: number;
+    vehicleId: string | number;
     vehicle: Vehicle;
-    adminId: number;
-    staffId: number;
+    adminId?: string | number;
+    staffId: string | number;
     staff: Staff;
     orderItems: OrderItem[];
     status: OrderStatus;
@@ -59,8 +37,35 @@ export interface Order {
     createdAt: string;
     updatedAt: string;
 }
+
+export interface CreateOrderPayload {
+    customerId: string | number;
+    vehicleId: string | number;
+    staffId: string | number;
+    orderItems: {
+        serviceId: string | number;
+        quantity: number;
+    }[];
+    notes?: string;
+}
+
+export interface UpdateOrderStatusPayload {
+    status: OrderStatus;
+}
+
+export interface UpdateOrderPaymentPayload {
+    paymentStatus: PaymentStatus;
+    paymentMethod?: PaymentMethod;
+}
+
 export interface OrderResponse {
     success: boolean;
     message: string;
     data: Order[];
+}
+
+export interface SingleOrderResponse {
+    success: boolean;
+    message: string;
+    data: Order;
 }
