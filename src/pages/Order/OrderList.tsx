@@ -187,19 +187,30 @@ const OrderList = () => {
         setIsSubmitting(true);
         try {
             const payload: CreateOrderPayload = {
-                customerId: selectedCustomerId,
-                vehicleId: selectedVehicleId,
-                staffId: selectedStaffId,
-                orderItems: selectedServices,
+                customerId: Number(selectedCustomerId),
+                vehicleId: Number(selectedVehicleId),
+                staffId: Number(selectedStaffId),
+                services: selectedServices.map((item) => ({
+                    serviceId: Number(item.serviceId),
+                    quantity: Number(item.quantity) || 1
+                })),
                 notes: orderNotes.trim() || undefined
             };
+
 
             await createOrder(payload);
             setIsCreateModalOpen(false);
             await fetchAllData();
         } catch (error: any) {
-            alert(error.response?.data?.message || "Gagal membuat transaksi order baru.");
+            console.error("Detail Error Backend:", error.response?.data);
+            const errData = error.response?.data;
+            const validationErrors = errData?.error || errData?.errors;
+            const detailMsg = validationErrors
+                ? JSON.stringify(validationErrors, null, 2)
+                : errData?.message || error.message || "Gagal membuat transaksi order baru.";
+            alert(`Penyebab Error:\n${detailMsg}`);
         } finally {
+
             setIsSubmitting(false);
         }
     };
@@ -210,7 +221,12 @@ const OrderList = () => {
             await updateOrderStatus(orderId, { status: nextStatus });
             await fetchAllData();
         } catch (error: any) {
-            alert(error.response?.data?.message || "Gagal memperbarui status order.");
+            console.error("Status Change Error:", error.response?.data);
+            const errData = error.response?.data;
+            const detailMsg = errData?.error || errData?.errors
+                ? JSON.stringify(errData.error || errData.errors, null, 2)
+                : errData?.message || error.message || "Gagal memperbarui status order.";
+            alert(`Gagal memperbarui status order:\n${detailMsg}`);
         }
     };
 
@@ -225,7 +241,12 @@ const OrderList = () => {
             setPaymentTargetOrder(null);
             await fetchAllData();
         } catch (error: any) {
-            alert(error.response?.data?.message || "Gagal memproses pembayaran order.");
+            console.error("Payment Error:", error.response?.data);
+            const errData = error.response?.data;
+            const detailMsg = errData?.error || errData?.errors
+                ? JSON.stringify(errData.error || errData.errors, null, 2)
+                : errData?.message || error.message || "Gagal memproses pembayaran order.";
+            alert(`Gagal memproses pembayaran:\n${detailMsg}`);
         }
     };
 
@@ -238,7 +259,12 @@ const OrderList = () => {
             setDeleteTargetOrder(null);
             await fetchAllData();
         } catch (error: any) {
-            alert(error.response?.data?.message || "Gagal menghapus transaksi order.");
+            console.error("Delete Error:", error.response?.data);
+            const errData = error.response?.data;
+            const detailMsg = errData?.error || errData?.errors
+                ? JSON.stringify(errData.error || errData.errors, null, 2)
+                : errData?.message || error.message || "Gagal menghapus transaksi order.";
+            alert(`Gagal menghapus order:\n${detailMsg}`);
         } finally {
             setIsDeleting(false);
         }

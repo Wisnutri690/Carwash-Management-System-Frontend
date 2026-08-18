@@ -24,15 +24,25 @@ export const createOrder = async (payload: CreateOrderPayload): Promise<Order> =
 };
 
 export const updateOrderStatus = async (id: string | number, payload: UpdateOrderStatusPayload): Promise<Order> => {
-    const response = await api.patch<SingleOrderResponse>(`/orders/${id}/status`, payload);
+    const response = await api.put<SingleOrderResponse>(`/orders/${id}`, payload);
+    return response.data.data;
+};
+
+export const updateOrder = async (id: string | number, payload: any): Promise<Order> => {
+    const response = await api.put<SingleOrderResponse>(`/orders/${id}`, payload);
     return response.data.data;
 };
 
 export const updateOrderPayment = async (id: string | number, payload: UpdateOrderPaymentPayload): Promise<Order> => {
-    const response = await api.patch<SingleOrderResponse>(`/orders/${id}/payment`, payload);
+    const response = await api.post<SingleOrderResponse>(`/orders/${id}/payment`, payload);
     return response.data.data;
 };
 
 export const deleteOrder = async (id: string | number): Promise<void> => {
     await api.delete(`/orders/${id}`);
+};
+
+export const getOrderInvoice = async (id: string | number): Promise<any> => {
+    const response = await api.get(`/orders/${id}/invoice`);
+    return response.data.data;
 };

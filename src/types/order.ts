@@ -39,12 +39,12 @@ export interface Order {
 }
 
 export interface CreateOrderPayload {
-    customerId: string | number;
-    vehicleId: string | number;
-    staffId: string | number;
-    orderItems: {
-        serviceId: string | number;
-        quantity: number;
+    customerId: number | string;
+    vehicleId: number | string;
+    staffId: number | string;
+    services: {
+        serviceId: number;
+        quantity?: number;
     }[];
     notes?: string;
 }
