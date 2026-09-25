@@ -145,8 +145,7 @@ const CustomerList = () => {
                     <button
                         onClick={() => navigate("/dashboard")}
                         className="flex items-center justify-center gap-2 bg-neutral-900/90 hover:bg-neutral-800 border border-neutral-800 hover:border-purple-500/50 text-neutral-400 hover:text-white px-3.5 py-3 rounded-2xl transition-all duration-300 shadow-lg group"
-                        title="Kembali ke Dashboard"
-                    >
+                        title="Kembali ke Dashboard">
                         <HiOutlineArrowLeft className="w-5 h-5 group-hover:-translate-x-1 transition-transform" />
                         <span className="text-xs font-extrabold hidden sm:inline">Kembali</span>
                     </button>
@@ -160,8 +159,7 @@ const CustomerList = () => {
 
                 <button
                     onClick={handleOpenAddModal}
-                    className="flex items-center justify-center gap-2.5 bg-purple-600 hover:bg-purple-500 text-white font-extrabold transition-all duration-300 rounded-2xl py-3.5 px-6 text-xs shadow-lg shadow-purple-900/30 hover:scale-105"
-                >
+                    className="flex items-center justify-center gap-2.5 bg-purple-600 hover:bg-purple-500 text-white font-extrabold transition-all duration-300 rounded-2xl py-3.5 px-6 text-xs shadow-lg shadow-purple-900/30 hover:scale-105">
                     <HiOutlineUserAdd className="w-5 h-5" />
                     Tambah Pelanggan Baru
                 </button>
@@ -175,8 +173,7 @@ const CustomerList = () => {
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
                         placeholder="Cari nama, telepon, email pelanggan..."
-                        className="w-full bg-neutral-900/80 border border-neutral-800 text-white placeholder-neutral-500 focus:border-purple-500 focus:ring-1 focus:ring-purple-500/50 rounded-2xl py-3 pl-12 pr-4 text-xs outline-none transition-all"
-                    />
+                        className="w-full bg-neutral-900/80 border border-neutral-800 text-white placeholder-neutral-500 focus:border-purple-500 focus:ring-1 focus:ring-purple-500/50 rounded-2xl py-3 pl-12 pr-4 text-xs outline-none transition-all" />
                 </div>
 
                 <div className="flex items-center gap-3 w-full sm:w-auto justify-between sm:justify-end">
@@ -187,24 +184,17 @@ const CustomerList = () => {
                     <div className="flex items-center bg-neutral-900 border border-neutral-800 rounded-2xl p-1">
                         <button
                             onClick={() => setViewMode("grid")}
-                            className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold transition-all ${viewMode === "grid"
-                                ? "bg-purple-600 text-white shadow-md"
-                                : "text-neutral-400 hover:text-white"
-                                }`}
-                            title="Tampilan Kartu (Grid)"
-                        >
+                            className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold transition-all ${viewMode === "grid" ?
+                                "bg-purple-600 text-white shadow-md" : "text-neutral-400 hover:text-white"}`} title="Tampilan Kartu (Grid)">
                             <HiOutlineViewGrid className="w-4 h-4" />
                             <span>Kartu</span>
                         </button>
 
                         <button
                             onClick={() => setViewMode("table")}
-                            className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold transition-all ${viewMode === "table"
-                                ? "bg-purple-600 text-white shadow-md"
-                                : "text-neutral-400 hover:text-white"
-                                }`}
-                            title="Tampilan Tabel Modern"
-                        >
+                            className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold transition-all ${viewMode === "table" ?
+                                "bg-purple-600 text-white shadow-md" : "text-neutral-400 hover:text-white"}`}
+                            title="Tampilan Tabel Modern">
                             <HiOutlineViewList className="w-4 h-4" />
                             <span>Tabel Modern</span>
                         </button>
@@ -229,8 +219,7 @@ const CustomerList = () => {
                     <p className="text-xs mb-6 max-w-sm mx-auto">Silakan tambahkan pelanggan pertama kamu untuk memulai pencatatan transaksi pencucian APEX.</p>
                     <button
                         onClick={handleOpenAddModal}
-                        className="inline-flex items-center gap-2 bg-purple-600 hover:bg-purple-500 text-white font-bold text-xs px-5 py-3 rounded-2xl transition-all shadow-lg shadow-purple-900/40 hover:scale-105"
-                    >
+                        className="inline-flex items-center gap-2 bg-purple-600 hover:bg-purple-500 text-white font-bold text-xs px-5 py-3 rounded-2xl transition-all shadow-lg shadow-purple-900/40 hover:scale-105">
                         <HiOutlineUserAdd className="w-4 h-4" /> Tambah Pelanggan Pertama
                     </button>
                 </div>
@@ -239,16 +228,14 @@ const CustomerList = () => {
                     {filteredCustomers.map((c) => (
                         <div
                             key={c.id}
-                            className="group relative bg-neutral-950/90 border border-neutral-800/80 backdrop-blur-xl rounded-3xl p-6 shadow-2xl flex flex-col justify-between transition-all duration-300 hover:-translate-y-2 hover:border-purple-500/60 hover:shadow-[0_15px_35px_rgba(168,85,247,0.2)] overflow-hidden"
-                        >
+                            className="group relative bg-neutral-950/90 border border-neutral-800/80 backdrop-blur-xl rounded-3xl p-6 shadow-2xl flex flex-col justify-between transition-all duration-300 hover:-translate-y-2 hover:border-purple-500/60 hover:shadow-[0_15px_35px_rgba(168,85,247,0.2)] overflow-hidden">
                             <div>
                                 <div className="flex items-start justify-between gap-4 mb-5">
                                     <div className="flex items-center gap-3.5">
                                         <img
                                             src={`https://ui-avatars.com/api/?name=${encodeURIComponent(c.name)}&background=581c87&color=c084fc&bold=true&length=2`}
                                             alt={c.name}
-                                            className="w-12 h-12 rounded-2xl object-cover border border-purple-500/40 shadow-inner group-hover:scale-110 transition-all duration-300"
-                                        />
+                                            className="w-12 h-12 rounded-2xl object-cover border border-purple-500/40 shadow-inner group-hover:scale-110 transition-all duration-300" />
                                         <div>
                                             <h3 className="font-extrabold text-white text-base group-hover:text-purple-300 transition-colors leading-tight">
                                                 {c.name}
@@ -288,15 +275,13 @@ const CustomerList = () => {
                                 <div className="flex items-center gap-2">
                                     <button
                                         onClick={() => handleOpenEditModal(c)}
-                                        className="flex items-center gap-1.5 px-3 py-1.5 bg-neutral-900 border border-neutral-800 hover:border-purple-500/50 hover:text-purple-300 text-neutral-400 rounded-xl transition-all text-xs font-semibold"
-                                    >
+                                        className="flex items-center gap-1.5 px-3 py-1.5 bg-neutral-900 border border-neutral-800 hover:border-purple-500/50 hover:text-purple-300 text-neutral-400 rounded-xl transition-all text-xs font-semibold">
                                         <HiOutlinePencilAlt className="w-3.5 h-3.5" /> Edit
                                     </button>
                                     <button
                                         onClick={() => handleTriggerDeleteModal(c)}
                                         className="p-1.5 bg-neutral-900 border border-neutral-800 hover:border-rose-500/50 hover:text-rose-400 text-neutral-400 rounded-xl transition-all"
-                                        title="Hapus"
-                                    >
+                                        title="Hapus">
                                         <HiOutlineTrash className="w-4 h-4" />
                                     </button>
                                 </div>
@@ -316,14 +301,12 @@ const CustomerList = () => {
                     {filteredCustomers.map((c) => (
                         <div
                             key={c.id}
-                            className="group bg-neutral-950/90 border border-neutral-800/80 backdrop-blur-xl rounded-2xl p-4 md:px-6 md:py-4 shadow-xl flex flex-col md:grid md:grid-cols-12 gap-4 items-center transition-all duration-300 hover:border-purple-500/50 hover:bg-neutral-900/40 hover:scale-[1.008]"
-                        >
+                            className="group bg-neutral-950/90 border border-neutral-800/80 backdrop-blur-xl rounded-2xl p-4 md:px-6 md:py-4 shadow-xl flex flex-col md:grid md:grid-cols-12 gap-4 items-center transition-all duration-300 hover:border-purple-500/50 hover:bg-neutral-900/40 hover:scale-[1.008]">
                             <div className="col-span-4 flex items-center gap-3.5 w-full">
                                 <img
                                     src={`https://ui-avatars.com/api/?name=${encodeURIComponent(c.name)}&background=581c87&color=c084fc&bold=true&length=2`}
                                     alt={c.name}
-                                    className="w-10 h-10 rounded-xl object-cover border border-purple-500/30 group-hover:bg-purple-600 transition-all flex-shrink-0"
-                                />
+                                    className="w-10 h-10 rounded-xl object-cover border border-purple-500/30 group-hover:bg-purple-600 transition-all flex-shrink-0" />
                                 <div>
                                     <h4 className="font-extrabold text-white text-sm group-hover:text-purple-300 transition-colors">
                                         {c.name}
@@ -358,15 +341,13 @@ const CustomerList = () => {
                             <div className="col-span-2 w-full flex items-center justify-end md:justify-center gap-2">
                                 <button
                                     onClick={() => handleOpenEditModal(c)}
-                                    className="flex items-center gap-1.5 px-3 py-1.5 bg-neutral-900 border border-neutral-800 hover:border-purple-500/50 hover:text-purple-300 text-neutral-400 rounded-xl transition-all text-xs font-semibold"
-                                >
+                                    className="flex items-center gap-1.5 px-3 py-1.5 bg-neutral-900 border border-neutral-800 hover:border-purple-500/50 hover:text-purple-300 text-neutral-400 rounded-xl transition-all text-xs font-semibold">
                                     <HiOutlinePencilAlt className="w-3.5 h-3.5" /> Edit
                                 </button>
                                 <button
                                     onClick={() => handleTriggerDeleteModal(c)}
                                     className="p-1.5 bg-neutral-900 border border-neutral-800 hover:border-rose-500/50 hover:text-rose-400 text-neutral-400 rounded-xl transition-all"
-                                    title="Hapus"
-                                >
+                                    title="Hapus">
                                     <HiOutlineTrash className="w-4 h-4" />
                                 </button>
                             </div>
@@ -384,8 +365,7 @@ const CustomerList = () => {
                             </h3>
                             <button
                                 onClick={() => setIsModalOpen(false)}
-                                className="text-neutral-500 hover:text-white transition-colors"
-                            >
+                                className="text-neutral-500 hover:text-white transition-colors">
                                 <HiOutlineX className="w-5 h-5" />
                             </button>
                         </div>
@@ -401,8 +381,7 @@ const CustomerList = () => {
                                     value={formData.name}
                                     onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                                     placeholder="Contoh: Budi Santoso"
-                                    className="w-full bg-neutral-900 border border-neutral-800 text-white placeholder-neutral-500 focus:border-purple-500 rounded-2xl py-3 px-4 text-xs outline-none"
-                                />
+                                    className="w-full bg-neutral-900 border border-neutral-800 text-white placeholder-neutral-500 focus:border-purple-500 rounded-2xl py-3 px-4 text-xs outline-none" />
                             </div>
 
                             <div>
@@ -415,8 +394,7 @@ const CustomerList = () => {
                                     value={formData.phone}
                                     onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
                                     placeholder="Contoh: 08123456789"
-                                    className="w-full bg-neutral-900 border border-neutral-800 text-white placeholder-neutral-500 focus:border-purple-500 rounded-2xl py-3 px-4 text-xs outline-none"
-                                />
+                                    className="w-full bg-neutral-900 border border-neutral-800 text-white placeholder-neutral-500 focus:border-purple-500 rounded-2xl py-3 px-4 text-xs outline-none" />
                             </div>
 
                             <div>
@@ -428,8 +406,7 @@ const CustomerList = () => {
                                     value={formData.email}
                                     onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                                     placeholder="budi@example.com"
-                                    className="w-full bg-neutral-900 border border-neutral-800 text-white placeholder-neutral-500 focus:border-purple-500 rounded-2xl py-3 px-4 text-xs outline-none"
-                                />
+                                    className="w-full bg-neutral-900 border border-neutral-800 text-white placeholder-neutral-500 focus:border-purple-500 rounded-2xl py-3 px-4 text-xs outline-none" />
                             </div>
 
                             <div>
@@ -441,23 +418,20 @@ const CustomerList = () => {
                                     value={formData.address}
                                     onChange={(e) => setFormData({ ...formData, address: e.target.value })}
                                     placeholder="Jl. Merdeka No. 123"
-                                    className="w-full bg-neutral-900 border border-neutral-800 text-white placeholder-neutral-500 focus:border-purple-500 rounded-2xl py-3 px-4 text-xs outline-none resize-none"
-                                />
+                                    className="w-full bg-neutral-900 border border-neutral-800 text-white placeholder-neutral-500 focus:border-purple-500 rounded-2xl py-3 px-4 text-xs outline-none resize-none" />
                             </div>
 
                             <div className="flex items-center justify-end gap-3 pt-4 border-t border-neutral-800">
                                 <button
                                     type="button"
                                     onClick={() => setIsModalOpen(false)}
-                                    className="px-4 py-2.5 text-xs font-bold text-neutral-400 hover:text-white transition-colors"
-                                >
+                                    className="px-4 py-2.5 text-xs font-bold text-neutral-400 hover:text-white transition-colors">
                                     Batal
                                 </button>
                                 <button
                                     type="submit"
                                     disabled={isSubmitting}
-                                    className="px-5 py-2.5 bg-purple-600 hover:bg-purple-500 text-white font-bold text-xs rounded-2xl transition-all disabled:opacity-50 shadow-lg shadow-purple-900/30"
-                                >
+                                    className="px-5 py-2.5 bg-purple-600 hover:bg-purple-500 text-white font-bold text-xs rounded-2xl transition-all disabled:opacity-50 shadow-lg shadow-purple-900/30">
                                     {isSubmitting ? "Memproses..." : editCustomer ? "Simpan Perubahan" : "Tambah Pelanggan"}
                                 </button>
                             </div>
@@ -482,16 +456,14 @@ const CustomerList = () => {
                             <button
                                 type="button"
                                 onClick={() => setDeleteCustomerTarget(null)}
-                                className="flex-1 py-3 bg-neutral-900 hover:bg-neutral-800 border border-neutral-800 text-neutral-300 hover:text-white font-bold text-xs rounded-2xl transition-all"
-                            >
+                                className="flex-1 py-3 bg-neutral-900 hover:bg-neutral-800 border border-neutral-800 text-neutral-300 hover:text-white font-bold text-xs rounded-2xl transition-all">
                                 Batal
                             </button>
                             <button
                                 type="button"
                                 onClick={handleConfirmDelete}
                                 disabled={isDeleting}
-                                className="flex-1 py-3 bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs rounded-2xl shadow-lg shadow-rose-950/60 transition-all disabled:opacity-50"
-                            >
+                                className="flex-1 py-3 bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs rounded-2xl shadow-lg shadow-rose-950/60 transition-all disabled:opacity-50">
                                 {isDeleting ? "Hapus..." : "Ya, Hapus"}
                             </button>
                         </div>

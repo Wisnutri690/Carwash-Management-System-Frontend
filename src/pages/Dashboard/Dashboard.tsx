@@ -1,25 +1,34 @@
-import { useState, useEffect } from "react";
+import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import {
-  HiOutlineSparkles,
   HiOutlineTruck,
   HiOutlineCurrencyDollar,
   HiOutlineUsers,
-  HiOutlineCheckCircle,
-  HiOutlineCreditCard,
   HiOutlineClock,
-  HiOutlineXCircle
+  HiOutlineRefresh,
+  HiOutlineUserGroup,
+  HiOutlineTrendingUp,
+  HiX
 } from "react-icons/hi";
 import { getCustomer } from "../../services/customerService";
-import { getOrders } from "../../services/orderService";
+import { getOrders, updateOrderStatus, updateOrderPayment, updateOrder } from "../../services/orderService";
+import { getStaffs } from "../../services/staffService";
 import type { Customer } from "../../types/customer";
 import type { Order, OrderStatus } from "../../types/order";
+import type { Staff } from "../../types/staff";
+import socket from "../../config/socket";
+import { playNotificationDing, playSuccessChime, playWarningTone } from "../../utils/soundEffects";
 
-const Dashboard = () => {
+const Dashboard: React.FC = () => {
   const navigate = useNavigate();
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [orders, setOrders] = useState<Order[]>([]);
+  const [staffs, setStaffs] = useState<Staff[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [activeTabFilter, setActiveTabFilter] = useState<"ALL" | "ACTIVE" | "COMPLETED">("ALL");
+  const [assignStaffTargetOrder, setAssignStaffTargetOrder] = useState<Order | null>(null);
+  const [selectedStaffId, setSelectedStaffId] = useState<number | string>("");
+  const [isAssigningStaff, setIsAssigningStaff] = useState<boolean>(false);
 
   const adminDataString = localStorage.getItem("admin");
   const admin = adminDataString ? JSON.parse(adminDataString) : { name: "Admin APEX", email: "admin@apexcarwash.com" };
@@ -27,12 +36,14 @@ const Dashboard = () => {
   const fetchDashboardData = async () => {
     setIsLoading(true);
     try {
-      const [customersData, ordersData] = await Promise.all([
-        getCustomer(),
-        getOrders()
+      const [customersData, ordersData, staffsData] = await Promise.all([
+        getCustomer().catch(() => []),
+        getOrders().catch(() => []),
+        getStaffs().catch(() => []),
       ]);
       setCustomers(customersData);
       setOrders(ordersData);
+      setStaffs(staffsData);
     } catch (error) {
       console.error("Gagal mengambil data dashboard", error);
     } finally {
@@ -44,248 +55,693 @@ const Dashboard = () => {
     fetchDashboardData();
   }, []);
 
-  const totalRevenue = orders
-    .filter((o) => o.paymentStatus === "PAID")
-    .reduce((sum, o) => sum + Number(o.totalPrice), 0);
+  useEffect(() => {
+    const handleStatusUpdate = (updatedOrder?: any) => {
+      fetchDashboardData();
+      if (updatedOrder?.status === "COMPLETED") {
+        playSuccessChime();
+      } else if (updatedOrder?.status === "CANCELLED") {
+        playWarningTone();
+      } else {
+        playNotificationDing();
+      }
+    };
 
-  const activeWashCount = orders.filter((o) => o.status === "IN_PROGRESS" || o.status === "WAITING").length;
+    socket.on("ORDER_STATUS_UPDATED", handleStatusUpdate);
 
-  const getOrderStatusConfig = (status: OrderStatus, paymentStatus: string) => {
+    return () => {
+      socket.off("ORDER_STATUS_UPDATED", handleStatusUpdate);
+    };
+  }, []);
+
+  const now = new Date();
+  const currentYear = now.getFullYear();
+  const currentMonth = now.getMonth();
+  const currentDate = now.getDate();
+
+  const paidOrders = orders.filter((o) => o.paymentStatus === "PAID");
+
+  const todayPaidOrders = paidOrders.filter((o) => {
+    const d = new Date(o.createdAt);
+    return (
+      !isNaN(d.getTime()) &&
+      d.getFullYear() === currentYear &&
+      d.getMonth() === currentMonth &&
+      d.getDate() === currentDate
+    );
+  });
+  const todayRevenue = todayPaidOrders.reduce((sum, o) => sum + Number(o.totalPrice || 0), 0);
+
+  const thisMonthPaidOrders = paidOrders.filter((o) => {
+    const d = new Date(o.createdAt);
+    return (
+      !isNaN(d.getTime()) &&
+      d.getFullYear() === currentYear &&
+      d.getMonth() === currentMonth
+    );
+  });
+  const thisMonthRevenue = thisMonthPaidOrders.reduce((sum, o) => sum + Number(o.totalPrice || 0), 0);
+
+  const thisYearPaidOrders = paidOrders.filter((o) => {
+    const d = new Date(o.createdAt);
+    return !isNaN(d.getTime()) && d.getFullYear() === currentYear;
+  });
+  const thisYearRevenue = thisYearPaidOrders.reduce((sum, o) => sum + Number(o.totalPrice || 0), 0);
+
+  const totalRevenue = paidOrders.reduce((sum, o) => sum + Number(o.totalPrice || 0), 0);
+
+  const monthNames = [
+    "Januari", "Februari", "Maret", "April", "Mei", "Juni",
+    "Juli", "Agustus", "September", "Oktober", "November", "Desember"
+  ];
+  const monthlyBreakdown = monthNames.map((name, idx) => {
+    const monthOrders = thisYearPaidOrders.filter((o) => {
+      const d = new Date(o.createdAt);
+      return d.getMonth() === idx;
+    });
+    const rev = monthOrders.reduce((sum, o) => sum + Number(o.totalPrice || 0), 0);
+    return {
+      monthIndex: idx,
+      monthName: name,
+      revenue: rev,
+      count: monthOrders.length,
+    };
+  });
+  const maxMonthRev = Math.max(...monthlyBreakdown.map((m) => m.revenue), 1);
+
+  const waitingOrders = orders.filter((o) => o.status === "WAITING");
+  const inProgressOrders = orders.filter((o) => o.status === "IN_PROGRESS");
+  const activeOrdersCount = waitingOrders.length + inProgressOrders.length;
+
+  const filteredOrders = orders.filter((o) => {
+    if (activeTabFilter === "ACTIVE") return o.status === "WAITING" || o.status === "IN_PROGRESS";
+    if (activeTabFilter === "COMPLETED") return o.status === "COMPLETED";
+    return true;
+  });
+
+  const handleAdvanceStatus = async (orderId: string | number, nextStatus: OrderStatus) => {
+    try {
+      await updateOrderStatus(orderId, { status: nextStatus });
+      fetchDashboardData();
+    } catch (err: any) {
+      alert(err.response?.data?.message || "Gagal memperbarui status order");
+    }
+  };
+
+  const handleMarkPaid = async (orderId: string | number) => {
+    try {
+      await updateOrderPayment(orderId, { paymentStatus: "PAID", paymentMethod: "CASH" });
+      fetchDashboardData();
+    } catch (err: any) {
+      alert(err.response?.data?.message || "Gagal memproses pembayaran");
+    }
+  };
+
+  const handleOpenAssignStaff = (order: Order) => {
+    setAssignStaffTargetOrder(order);
+    setSelectedStaffId(order.staffId || "");
+  };
+
+  const handleAssignStaffSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!assignStaffTargetOrder) return;
+    if (!selectedStaffId) {
+      alert("Silakan pilih staf yang bertugas");
+      return;
+    }
+
+    setIsAssigningStaff(true);
+    try {
+      await updateOrder(assignStaffTargetOrder.id, {
+        staffId: Number(selectedStaffId),
+      });
+      setAssignStaffTargetOrder(null);
+      fetchDashboardData();
+    } catch (err: any) {
+      alert(err.response?.data?.message || "Gagal menugaskan staf");
+    } finally {
+      setIsAssigningStaff(false);
+    }
+  };
+
+  const getStatusBadge = (status: OrderStatus) => {
     switch (status) {
       case "WAITING":
-        return {
-          label: "Menunggu Antrean",
-          textColor: "text-amber-400",
-          border: "hover:border-amber-500/60 hover:shadow-[0_0_35px_rgba(245,158,11,0.3)]",
-          leftBorder: "bg-amber-500",
-          icon: HiOutlineClock,
-          iconBg: "bg-amber-900/40 border-amber-500/30 text-amber-300 group-hover:bg-amber-600 group-hover:text-white"
-        };
+        return "bg-amber-50 text-amber-700 border-amber-200";
       case "IN_PROGRESS":
-        return {
-          label: "Sedang Dicuci",
-          textColor: "text-blue-400",
-          border: "hover:border-blue-500/60 hover:shadow-[0_0_35px_rgba(59,130,246,0.3)]",
-          leftBorder: "bg-blue-500",
-          icon: HiOutlineSparkles,
-          iconBg: "bg-blue-900/40 border-blue-500/30 text-blue-300 group-hover:bg-blue-600 group-hover:text-white"
-        };
+        return "bg-purple-50 text-purple-700 border-purple-200";
       case "COMPLETED":
-        return {
-          label: paymentStatus === "PAID" ? "Selesai & Lunas" : "Selesai (Menunggu Pembayaran)",
-          textColor: paymentStatus === "PAID" ? "text-emerald-400" : "text-amber-400",
-          border: "hover:border-emerald-500/60 hover:shadow-[0_0_35px_rgba(16,185,129,0.3)]",
-          leftBorder: "bg-emerald-500",
-          icon: paymentStatus === "PAID" ? HiOutlineCheckCircle : HiOutlineCreditCard,
-          iconBg: "bg-emerald-900/40 border-emerald-500/30 text-emerald-300 group-hover:bg-emerald-600 group-hover:text-white"
-        };
+        return "bg-emerald-50 text-emerald-700 border-emerald-200";
       case "CANCELLED":
-        return {
-          label: "Dibatalkan",
-          textColor: "text-rose-400",
-          border: "hover:border-rose-500/60 hover:shadow-[0_0_35px_rgba(244,63,94,0.3)]",
-          leftBorder: "bg-rose-500",
-          icon: HiOutlineXCircle,
-          iconBg: "bg-rose-900/40 border-rose-500/30 text-rose-300 group-hover:bg-rose-600 group-hover:text-white"
-        };
+        return "bg-rose-50 text-rose-700 border-rose-200";
       default:
-        return {
-          label: status,
-          textColor: "text-neutral-400",
-          border: "hover:border-neutral-500",
-          leftBorder: "bg-neutral-500",
-          icon: HiOutlineClock,
-          iconBg: "bg-neutral-900 border-neutral-800 text-neutral-400"
-        };
+        return "bg-slate-100 text-slate-700 border-slate-200";
     }
   };
 
   return (
-    <div className="space-y-8 relative overflow-hidden animate-fade-in-up">
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 pb-6 border-b border-neutral-800/80">
+    <div className="space-y-8 animate-fade-in-up">
+      
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-6 border-b border-slate-200/80">
         <div>
-          <h1 className="text-3xl md:text-4xl font-extrabold tracking-[0.2em] text-white mb-1">
-            Dashboard
-            <span className="text-purple-500">.</span>
-          </h1>
-          <p className="text-sm text-neutral-400">Ringkasan operasional dan aktivitas utama APEX Carwash</p>
-        </div>
-        <button
-          onClick={fetchDashboardData}
-          className="self-start md:self-auto text-xs px-4 py-2.5 bg-neutral-900 hover:bg-neutral-800 border border-neutral-700 text-neutral-300 rounded-xl transition-all font-semibold">
-          Refresh Data
-        </button>
-      </div>
-
-      <div className="relative bg-neutral-950 border border-neutral-800/80 rounded-3xl p-8 shadow-[0_0_30px_rgba(0,0,0,0.9)] overflow-hidden group hover:border-purple-500/60 hover:shadow-[0_0_40px_rgba(168,85,247,0.25)] hover:-translate-y-1 transition-all duration-300">
-        <div className="relative z-10 space-y-4">
-          <div className="flex items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-extrabold uppercase tracking-[0.2em] bg-purple-500/10 border border-purple-500/30 text-purple-400">
-              <HiOutlineSparkles className="w-3.5 h-3.5" /> Welcome Back
-            </span>
-            <span className="text-xs font-mono text-neutral-500">APEX Carwash Management App</span>
+          <div className="flex items-center gap-2 mb-1">
+            <h1 className="text-3xl font-black tracking-tight text-slate-900">
+              Dashboard Operasional<span className="text-purple-600">.</span>
+            </h1>
+            <span className="w-2 h-2 rounded-full bg-emerald-500" />
           </div>
-
-          <h2 className="text-2xl md:text-4xl font-extrabold text-white tracking-tight">
-            Selamat Datang, <span className="text-purple-400">{admin.name || "Admin"}</span>!
-          </h2>
-
-          <p className="text-neutral-400 text-xs md:text-sm max-w-2xl leading-relaxed">
-            Sistem operasional pencucian dan detailing kendaraan APEX siap digunakan. Data transaksi di bawah ini terhubung secara real-time dengan backend API.
+          <p className="text-xs text-slate-500">
+            Selamat datang, <span className="font-bold text-slate-800">{admin.name || "Admin"}</span>. Pemantauan antrean dan transaksi kasir secara real-time.
           </p>
+        </div>
 
-          <div className="pt-2 flex flex-wrap items-center gap-4">
-            <button
-              onClick={() => navigate("/customers")}
-              className="flex items-center gap-2.5 bg-purple-600 hover:bg-purple-500 text-white font-extrabold text-xs px-6 py-3.5 rounded-2xl transition-all shadow-[0_0_20px_rgba(168,85,247,0.4)] hover:scale-105">
-              <HiOutlineUsers className="w-4 h-4" /> Kelola Pelanggan
-            </button>
-          </div>
+        <div className="flex items-center gap-2">
+          <button
+            onClick={() => navigate("/orders")}
+            className="flex items-center gap-1.5 px-4 py-2.5 bg-slate-900 hover:bg-black text-white text-xs font-bold rounded-full shadow-md transition"
+          >
+            <HiOutlineTruck className="text-sm" />
+            <span>Kelola Antrean</span>
+          </button>
+
+          <button
+            onClick={fetchDashboardData}
+            className="flex items-center gap-1.5 px-4 py-2.5 bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 text-xs font-bold rounded-full shadow-sm transition"
+          >
+            <HiOutlineRefresh className={`text-sm ${isLoading ? "animate-spin text-slate-900" : ""}`} />
+            <span>Refresh</span>
+          </button>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        
+        <div
+          onClick={() => navigate("/orders")}
+          className="bg-white border border-slate-200/80 rounded-3xl p-5 shadow-sm hover:border-slate-300 transition cursor-pointer"
+        >
+          <div className="flex items-center justify-between mb-3">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Antrean Aktif</span>
+            <div className="w-9 h-9 rounded-2xl bg-amber-50 border border-amber-200 flex items-center justify-center text-amber-700">
+              <HiOutlineClock className="w-4 h-4" />
+            </div>
+          </div>
+          <p className="text-3xl font-black text-slate-900 mb-1">{activeOrdersCount}</p>
+          <div className="flex items-center gap-2 text-[11px] text-slate-500 font-medium">
+            <span>{waitingOrders.length} Menunggu</span>
+            <span>•</span>
+            <span className="text-purple-700 font-bold">{inProgressOrders.length} Dicuci</span>
+          </div>
+        </div>
+
+        <div
+          onClick={() => navigate("/orders")}
+          className="bg-white border border-slate-200/80 rounded-3xl p-5 shadow-sm hover:border-slate-300 transition cursor-pointer"
+        >
+          <div className="flex items-center justify-between mb-3">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Penjualan Hari Ini</span>
+            <div className="w-9 h-9 rounded-2xl bg-emerald-50 border border-emerald-200 flex items-center justify-center text-emerald-700">
+              <HiOutlineCurrencyDollar className="w-4 h-4" />
+            </div>
+          </div>
+          <p className="text-2xl font-black text-slate-900 mb-1">
+            Rp {todayRevenue.toLocaleString("id-ID")}
+          </p>
+          <p className="text-[11px] text-slate-500 font-medium">
+            {todayPaidOrders.length} Transaksi Lunas Hari Ini
+          </p>
+        </div>
+
         <div
           onClick={() => navigate("/customers")}
-          className="relative bg-neutral-950 border border-neutral-800/80 rounded-3xl p-6 shadow-[0_0_25px_rgba(0,0,0,0.8)] hover:border-purple-500/60 hover:-translate-y-1.5 hover:shadow-[0_0_30px_rgba(168,85,247,0.2)] transition-all duration-300 group overflow-hidden cursor-pointer active:scale-95">
-          <div className="absolute top-0 left-0 w-1 h-full bg-purple-500 rounded-l-3xl" />
-          <div className="flex items-center justify-between mb-4">
-            <span className="text-xs font-semibold uppercase tracking-wider text-neutral-400">Total Pelanggan</span>
-            <div className="p-3 bg-purple-900/30 border border-purple-500/30 rounded-2xl text-purple-300 group-hover:scale-110 group-hover:bg-purple-600 group-hover:text-white transition-all duration-300">
-              <HiOutlineUsers className="w-5 h-5" />
+          className="bg-white border border-slate-200/80 rounded-3xl p-5 shadow-sm hover:border-slate-300 transition cursor-pointer"
+        >
+          <div className="flex items-center justify-between mb-3">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Total Pelanggan</span>
+            <div className="w-9 h-9 rounded-2xl bg-purple-50 border border-purple-200 flex items-center justify-center text-purple-700">
+              <HiOutlineUsers className="w-4 h-4" />
             </div>
           </div>
-          <p className="text-3xl font-extrabold text-white mb-1">{customers.length}</p>
-          <p className="text-xs text-neutral-500">Pelanggan Terdaftar</p>
+          <p className="text-3xl font-black text-slate-900 mb-1">{customers.length}</p>
+          <p className="text-[11px] text-slate-500 font-medium">Pelanggan Terdaftar</p>
         </div>
 
         <div
-          onClick={() => navigate("/orders")}
-          className="relative bg-neutral-950 border border-neutral-800/80 rounded-3xl p-6 shadow-[0_0_25px_rgba(0,0,0,0.8)] hover:border-emerald-500/60 hover:-translate-y-1.5 hover:shadow-[0_0_30px_rgba(16,185,129,0.2)] transition-all duration-300 group overflow-hidden cursor-pointer active:scale-95">
-          <div className="absolute top-0 left-0 w-1 h-full bg-emerald-500 rounded-l-3xl" />
-          <div className="flex items-center justify-between mb-4">
-            <span className="text-xs font-semibold uppercase tracking-wider text-neutral-400">Pendapatan Lunas</span>
-            <div className="p-3 bg-emerald-900/30 border border-emerald-500/30 rounded-2xl text-emerald-300 group-hover:scale-110 group-hover:bg-emerald-600 group-hover:text-white transition-all duration-300">
-              <HiOutlineCurrencyDollar className="w-5 h-5" />
+          onClick={() => navigate("/staff")}
+          className="bg-white border border-slate-200/80 rounded-3xl p-5 shadow-sm hover:border-slate-300 transition cursor-pointer"
+        >
+          <div className="flex items-center justify-between mb-3">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Staf Cuci Aktif</span>
+            <div className="w-9 h-9 rounded-2xl bg-slate-100 border border-slate-200 flex items-center justify-center text-slate-800">
+              <HiOutlineUserGroup className="w-4 h-4" />
             </div>
           </div>
-          <p className="text-3xl font-extrabold text-white mb-1">
-            Rp {totalRevenue.toLocaleString("id-ID")}
+          <p className="text-3xl font-black text-slate-900 mb-1">
+            {staffs.filter((s) => s.isActive).length}
           </p>
-          <p className="text-xs text-neutral-500">Total Pembayaran Lunas</p>
+          <p className="text-[11px] text-slate-500 font-medium">Dari Total {staffs.length} Staf</p>
         </div>
 
-        <div
-          onClick={() => navigate("/orders")}
-          className="relative bg-neutral-950 border border-neutral-800/80 rounded-3xl p-6 shadow-[0_0_25px_rgba(0,0,0,0.8)] hover:border-blue-500/60 hover:-translate-y-1.5 hover:shadow-[0_0_30px_rgba(59,130,246,0.2)] transition-all duration-300 group overflow-hidden cursor-pointer active:scale-95">
-          <div className="absolute top-0 left-0 w-1 h-full bg-blue-500 rounded-l-3xl" />
-          <div className="flex items-center justify-between mb-4">
-            <span className="text-xs font-semibold uppercase tracking-wider text-neutral-400">Total Transaksi</span>
-            <div className="p-3 bg-blue-900/30 border border-blue-500/30 rounded-2xl text-blue-300 group-hover:scale-110 group-hover:bg-blue-600 group-hover:text-white transition-all duration-300">
-              <HiOutlineTruck className="w-5 h-5" />
-            </div>
-          </div>
-          <p className="text-3xl font-extrabold text-white mb-1">{orders.length}</p>
-          <p className="text-xs text-neutral-500">Order Terdaftar di API</p>
-        </div>
-
-        <div
-          onClick={() => navigate("/orders")}
-          className="relative bg-neutral-950 border border-neutral-800/80 rounded-3xl p-6 shadow-[0_0_25px_rgba(0,0,0,0.8)] hover:border-amber-500/60 hover:-translate-y-1.5 hover:shadow-[0_0_30px_rgba(245,158,11,0.2)] transition-all duration-300 group overflow-hidden cursor-pointer active:scale-95">
-          <div className="absolute top-0 left-0 w-1 h-full bg-amber-500 rounded-l-3xl" />
-          <div className="flex items-center justify-between mb-4">
-            <span className="text-xs font-semibold uppercase tracking-wider text-neutral-400">Antrean Aktif</span>
-            <div className="p-3 bg-amber-900/30 border border-amber-500/30 rounded-2xl text-amber-300 group-hover:scale-110 group-hover:bg-amber-600 group-hover:text-white transition-all duration-300">
-              <HiOutlineSparkles className="w-5 h-5" />
-            </div>
-          </div>
-          <p className="text-3xl font-extrabold text-white mb-1">{activeWashCount}</p>
-          <p className="text-xs text-neutral-500">Waiting & In Progress</p>
-        </div>
       </div>
 
-      <div className="space-y-4">
-        <div className="flex items-center justify-between">
-          <h3 className="text-xs font-extrabold text-purple-400 tracking-[0.2em] uppercase">
-            Status Order & Transaksi Real-time
-          </h3>
-          <span className="text-xs font-mono text-neutral-500">Total: {orders.length} Order</span>
-        </div>
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        
+        <div className="lg:col-span-8 space-y-4">
+          
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white border border-slate-200/80 p-4 rounded-3xl shadow-sm">
+            <div className="flex items-center gap-2">
+              <h2 className="text-sm font-black text-slate-900">Alur Pengerjaan Cuci</h2>
+              <span className="text-xs font-mono bg-slate-100 px-2.5 py-0.5 rounded-full text-slate-600 font-bold">
+                {filteredOrders.length > 5 ? `5 Terbaru (${filteredOrders.length} Total)` : `${filteredOrders.length} Order`}
+              </span>
+            </div>
 
-        {isLoading ? (
-          <div className="py-12 text-center text-neutral-400">
-            <div className="inline-block w-8 h-8 border-4 border-purple-500 border-t-transparent rounded-full animate-spin mb-3" />
-            <p className="text-xs font-semibold uppercase tracking-wider">Memuat data order dari backend...</p>
+            <div className="flex items-center gap-1.5">
+              {(["ALL", "ACTIVE", "COMPLETED"] as const).map((tab) => (
+                <button
+                  key={tab}
+                  onClick={() => setActiveTabFilter(tab)}
+                  className={`text-xs px-3.5 py-1.5 rounded-full font-bold transition ${
+                    activeTabFilter === tab
+                      ? "bg-slate-900 text-white shadow-sm"
+                      : "text-slate-500 hover:text-slate-900 bg-slate-50 hover:bg-slate-100"
+                  }`}
+                >
+                  {tab === "ALL" ? "Semua" : tab === "ACTIVE" ? "Sedang Proses" : "Selesai"}
+                </button>
+              ))}
+            </div>
           </div>
-        ) : orders.length === 0 ? (
-          <div className="bg-neutral-950 border border-neutral-800/80 rounded-3xl p-12 text-center text-neutral-400 shadow-[0_0_25px_rgba(0,0,0,0.8)]">
-            <p className="text-lg font-bold text-white mb-2">Belum Ada Transaksi Order</p>
-            <p className="text-xs max-w-sm mx-auto mb-4">Belum ada order transaksi yang terdaftar di database backend.</p>
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {orders.map((order) => {
-              const statusConfig = getOrderStatusConfig(order.status, order.paymentStatus);
-              const Icon = statusConfig.icon;
-              const servicesList = order.orderItems.map((item) => item.service.name).join(", ");
 
-              return (
-                <div
-                  key={order.id}
-                  className={`group relative bg-neutral-950 border border-neutral-800/80 rounded-3xl p-6 shadow-[0_0_25px_rgba(0,0,0,0.85)] ${statusConfig.border} hover:-translate-y-1.5 transition-all duration-300 flex flex-col justify-between overflow-hidden`}>
-                  <div className={`absolute top-0 left-0 w-1.5 h-full ${statusConfig.leftBorder} rounded-l-3xl`} />
+          {isLoading ? (
+            <div className="py-16 text-center text-slate-400 bg-white border border-slate-200/80 rounded-3xl">
+              <div className="inline-block w-8 h-8 border-3 border-slate-900 border-t-transparent rounded-full animate-spin mb-2" />
+              <p className="text-xs font-medium">Memuat antrean kasir...</p>
+            </div>
+          ) : filteredOrders.length === 0 ? (
+            <div className="bg-white border border-slate-200/80 rounded-3xl p-12 text-center text-slate-400 shadow-sm">
+              <p className="font-bold text-slate-800 text-base mb-1">Belum Ada Antrean</p>
+              <p className="text-xs max-w-sm mx-auto">Pesanan cuci yang masuk dari customer akan tampil di sini secara real-time</p>
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {filteredOrders.slice(0, 5).map((order) => {
+                const servicesList = order.orderItems?.map((item) => item.service?.name).join(", ");
+                const isPaid = order.paymentStatus === "PAID";
 
-                  <div>
-                    <div className="flex items-center justify-between mb-4">
-                      <div className={`w-12 h-12 rounded-2xl ${statusConfig.iconBg} border flex items-center justify-center font-bold transition-all duration-300`}>
-                        <Icon className="w-6 h-6" />
-                      </div>
-                      <div className="text-right">
-                        <span className="text-[10px] font-mono text-neutral-500 uppercase tracking-widest block">
+                return (
+                  <div
+                    key={order.id}
+                    className="bg-white border border-slate-200/80 rounded-3xl p-5 shadow-sm hover:border-slate-300 transition flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                  >
+                    <div className="space-y-1">
+                      <div className="flex items-center gap-2">
+                        <span className="text-xs font-mono font-bold text-slate-400">
                           #ORD-{String(order.id).padStart(3, "0")}
                         </span>
-                        <span className={`text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-md border ${order.paymentStatus === "PAID" ?
-                          "bg-emerald-950/60 border-emerald-500/30 text-emerald-400" : "bg-amber-950/60 border-amber-500/30 text-amber-400"}`}>
-                          {order.paymentStatus === "PAID" ? "Lunas" : "Belum Bayar"}
+                        <span className={`text-[10px] font-bold uppercase px-2.5 py-0.5 rounded-full border ${getStatusBadge(order.status)}`}>
+                          {order.status}
                         </span>
+                        <span className={`text-[10px] font-bold uppercase px-2.5 py-0.5 rounded-full border ${
+                          isPaid ? "bg-emerald-50 text-emerald-700 border-emerald-200" : "bg-amber-50 text-amber-700 border-amber-200"
+                        }`}>
+                          {isPaid ? "Lunas" : "Belum Bayar"}
+                        </span>
+                      </div>
+
+                      <h3 className="font-extrabold text-base text-slate-900">
+                        {order.customer?.name || "Pelanggan"}
+                      </h3>
+
+                      <p className="text-xs font-mono text-slate-700 font-bold">
+                        {order.vehicle ? `${order.vehicle.brand} ${order.vehicle.model} (${order.vehicle.plateNumber})` : "Kendaraan -"}
+                      </p>
+
+                      <p className="text-xs text-slate-500 pt-1">
+                        <span className="font-semibold text-slate-700">Layanan:</span> {servicesList || "Layanan Cuci"}
+                      </p>
+
+                      <div className="flex items-center gap-4 text-xs text-slate-500 pt-0.5">
+                        <span>Petugas: <strong className="text-slate-800">{order.staff?.name || "Belum Ditugaskan"}</strong></span>
+                        <span>Total: <strong className="text-slate-900 font-bold">Rp {Number(order.totalPrice).toLocaleString("id-ID")}</strong></span>
                       </div>
                     </div>
 
-                    <h4 className="text-lg font-extrabold text-white group-hover:text-purple-300 transition-colors mb-0.5">
-                      {order.customer?.name || "Pelanggan Tanpa Nama"}
-                    </h4>
-                    <p className="text-xs text-neutral-400 font-semibold mb-1">
-                      {order.customer?.phone || "-"}
-                    </p>
-                    <p className="text-xs text-neutral-500 mb-3 font-mono">
-                      {order.vehicle ? `${order.vehicle.brand} ${order.vehicle.model} (${order.vehicle.plateNumber})` : "Kendaraan -"}
-                    </p>
+                    <div className="flex flex-wrap sm:flex-col items-end gap-2 pt-3 sm:pt-0 border-t sm:border-t-0 border-slate-100">
+                      {order.status !== "COMPLETED" && order.status !== "CANCELLED" && (
+                        <button
+                          onClick={() => handleOpenAssignStaff(order)}
+                          className="px-3.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs rounded-full border border-slate-200 transition flex items-center gap-1 cursor-pointer"
+                          title="Tugaskan / Ganti Staf Cuci"
+                        >
+                          <HiOutlineUserGroup className="w-3.5 h-3.5 text-slate-600" />
+                          <span>{order.staffId ? "Ganti Staf" : "Pilih Staf"}</span>
+                        </button>
+                      )}
 
-                    <div className="space-y-2 text-xs bg-neutral-900/90 border border-neutral-800 p-3.5 rounded-2xl">
-                      <p className="text-neutral-300">
-                        <span className="text-neutral-500 font-medium">Layanan:</span> {servicesList || "Tidak ada layanan"}
-                      </p>
-                      <p className="text-neutral-300">
-                        <span className="text-neutral-500 font-medium">Petugas:</span> {order.staff?.name || "-"}
-                      </p>
-                      <p className={`${statusConfig.textColor} font-extrabold`}>
-                        Status: {statusConfig.label}
-                      </p>
+                      {order.status === "WAITING" && (
+                        <button
+                          onClick={() => handleAdvanceStatus(order.id, "IN_PROGRESS")}
+                          className="px-4 py-2 bg-slate-900 hover:bg-black text-white font-bold text-xs rounded-full shadow-sm transition"
+                        >
+                          Mulai Cuci
+                        </button>
+                      )}
+
+                      {order.status === "IN_PROGRESS" && (
+                        <button
+                          onClick={() => handleAdvanceStatus(order.id, "COMPLETED")}
+                          className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-full shadow-sm transition"
+                        >
+                          Selesaikan Cuci
+                        </button>
+                      )}
+
+                      {!isPaid && (
+                        <button
+                          onClick={() => handleMarkPaid(order.id)}
+                          className="px-4 py-2 bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-800 font-bold text-xs rounded-full transition"
+                        >
+                          Tandai Lunas
+                        </button>
+                      )}
                     </div>
                   </div>
+                );
+              })}
 
-                  <div className="pt-4 mt-4 border-t border-neutral-800/80 flex items-center justify-between text-xs">
-                    <span className="text-neutral-500">Total Tagihan</span>
-                    <span className="font-extrabold text-white text-sm">
-                      Rp {Number(order.totalPrice).toLocaleString("id-ID")}
-                    </span>
-                  </div>
+              {filteredOrders.length > 5 && (
+                <div className="pt-1">
+                  <button
+                    onClick={() => navigate("/orders")}
+                    className="w-full py-3 bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 hover:text-slate-900 font-bold text-xs rounded-2xl transition shadow-xs flex items-center justify-center cursor-pointer"
+                  >
+                    <span>Lihat {filteredOrders.length - 5} order lainnya di menu Antrean Kasir</span>
+                  </button>
                 </div>
-              );
-            })}
+              )}
+            </div>
+          )}
+
+        </div>
+
+        <div className="lg:col-span-4 space-y-4">
+          <div className="bg-white border border-slate-200/80 rounded-3xl p-5 shadow-sm space-y-4">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+              <div className="flex items-center gap-2">
+                <div className="w-8 h-8 rounded-2xl bg-emerald-50 border border-emerald-200 flex items-center justify-center text-emerald-700">
+                  <HiOutlineTrendingUp className="w-4 h-4" />
+                </div>
+                <div>
+                  <h3 className="font-black text-sm text-slate-900 leading-tight">Rekap Penjualan</h3>
+                  <p className="text-[10px] text-slate-400 font-medium">Omset kasir terverifikasi lunas</p>
+                </div>
+              </div>
+              <span className="text-[11px] font-mono font-bold bg-slate-100 text-slate-700 px-2.5 py-0.5 rounded-full border border-slate-200/60">
+                {currentYear}
+              </span>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2.5">
+              <div className="p-3 bg-emerald-50/70 border border-emerald-200/70 rounded-2xl">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-700 block">
+                  Bulan Ini
+                </span>
+                <p className="text-base font-black text-emerald-950 mt-0.5 truncate">
+                  Rp {thisMonthRevenue.toLocaleString("id-ID")}
+                </p>
+                <p className="text-[10px] text-emerald-600/90 font-medium mt-0.5">
+                  {thisMonthPaidOrders.length} Pesanan Lunas
+                </p>
+              </div>
+
+              <div className="p-3 bg-purple-50/70 border border-purple-200/70 rounded-2xl">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-purple-700 block">
+                  Tahun {currentYear}
+                </span>
+                <p className="text-base font-black text-purple-950 mt-0.5 truncate">
+                  Rp {thisYearRevenue.toLocaleString("id-ID")}
+                </p>
+                <p className="text-[10px] text-purple-600/90 font-medium mt-0.5">
+                  {thisYearPaidOrders.length} Pesanan Lunas
+                </p>
+              </div>
+            </div>
+
+            <div className="p-3 bg-slate-50 border border-slate-100 rounded-2xl flex items-center justify-between">
+              <div>
+                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
+                  Total Sepanjang Waktu
+                </span>
+                <p className="text-sm font-black text-slate-900 mt-0.5">
+                  Rp {totalRevenue.toLocaleString("id-ID")}
+                </p>
+              </div>
+              <span className="text-[11px] font-mono font-bold px-2.5 py-1 rounded-full bg-slate-200/70 text-slate-700">
+                {paidOrders.length} Total Trx
+              </span>
+            </div>
+
+            <div className="p-3 bg-slate-50 border border-slate-100 rounded-2xl">
+              <div className="flex items-center justify-between mb-2.5">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                  Tren Omset Bulanan ({currentYear})
+                </span>
+                <span className="text-[10px] font-bold text-slate-700">
+                  Bulan Ini: <strong className="text-emerald-700">Rp {thisMonthRevenue.toLocaleString("id-ID")}</strong>
+                </span>
+              </div>
+
+              <div className="flex items-end justify-between gap-1.5 h-16 pt-2 px-1">
+                {monthlyBreakdown.map((m) => {
+                  const isCurrent = m.monthIndex === currentMonth;
+                  const percent = maxMonthRev > 0 ? (m.revenue / maxMonthRev) * 100 : 0;
+                  const shortName = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Ags", "Sep", "Okt", "Nov", "Des"][m.monthIndex];
+
+                  return (
+                    <div
+                      key={m.monthName}
+                      className="flex-1 flex flex-col items-center gap-1 group relative cursor-pointer"
+                      title={`${m.monthName}: Rp ${m.revenue.toLocaleString("id-ID")} (${m.count} pesanan)`}
+                    >
+                      <div className="w-full h-11 bg-slate-200/50 rounded-md flex items-end overflow-hidden p-0.5">
+                        <div
+                          style={{ height: `${Math.max(percent, m.revenue > 0 ? 15 : 6)}%` }}
+                          className={`w-full rounded-sm transition-all duration-300 ${
+                            isCurrent
+                              ? "bg-slate-900 shadow-xs"
+                              : m.revenue > 0
+                              ? "bg-emerald-500 hover:bg-emerald-600"
+                              : "bg-slate-300/60"
+                          }`}
+                        />
+                      </div>
+                      <span className={`text-[8px] font-mono leading-none ${
+                        isCurrent ? "font-black text-slate-900 underline" : "text-slate-400"
+                      }`}>
+                        {shortName}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div>
+              <div className="flex items-center justify-between mb-2">
+                <span className="text-[11px] font-bold text-slate-700 uppercase tracking-wider">
+                  Transaksi Lunas Terkini
+                </span>
+                <button
+                  onClick={() => navigate("/orders")}
+                  className="text-[10px] font-bold text-slate-500 hover:text-slate-900 hover:underline cursor-pointer"
+                >
+                  Lihat Semua
+                </button>
+              </div>
+
+              {paidOrders.length === 0 ? (
+                <p className="text-xs text-slate-400 italic py-3 text-center bg-slate-50 rounded-2xl border border-slate-100">
+                  Belum ada transaksi lunas.
+                </p>
+              ) : (
+                <div className="space-y-1.5">
+                  {paidOrders.slice(0, 3).map((order) => (
+                    <div
+                      key={order.id}
+                      className="p-2.5 bg-slate-50 hover:bg-slate-100/70 transition rounded-2xl border border-slate-100 flex items-center justify-between gap-2"
+                    >
+                      <div className="space-y-0.5 min-w-0 flex-1">
+                        <div className="flex items-center gap-1.5">
+                          <span className="text-[10px] font-mono font-bold text-slate-400">
+                            #ORD-{String(order.id).padStart(3, "0")}
+                          </span>
+                          <span className="text-[9px] font-bold uppercase px-1.5 py-0.2 rounded bg-slate-200/80 text-slate-700 font-mono">
+                            {order.paymentMethod || "CASH"}
+                          </span>
+                        </div>
+                        <p className="text-xs font-bold text-slate-900 truncate">
+                          {order.customer?.name || "Pelanggan"}
+                        </p>
+                        <p className="text-[10px] text-slate-400 font-mono truncate">
+                          {order.vehicle ? `${order.vehicle.brand} (${order.vehicle.plateNumber})` : "-"}
+                        </p>
+                      </div>
+
+                      <p className="text-xs font-mono font-black text-slate-900 whitespace-nowrap">
+                        Rp {Number(order.totalPrice).toLocaleString("id-ID")}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
           </div>
-        )}
+
+          <div className="bg-white border border-slate-200/80 rounded-3xl p-5 shadow-sm">
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="font-black text-sm text-slate-900">Petugas Cuci</h3>
+              <button
+                onClick={() => navigate("/staff")}
+                className="text-[11px] font-bold text-slate-700 hover:underline"
+              >
+                Kelola
+              </button>
+            </div>
+
+            <div className="space-y-2.5">
+              {staffs.slice(0, 5).map((staff) => (
+                <div key={staff.id} className="flex items-center justify-between p-2.5 bg-slate-50 rounded-2xl border border-slate-100">
+                  <div className="flex items-center gap-2.5">
+                    <div className="w-8 h-8 rounded-full bg-slate-900 text-white flex items-center justify-center font-bold text-xs">
+                      {staff.name.charAt(0)}
+                    </div>
+                    <div>
+                      <p className="text-xs font-bold text-slate-900 leading-tight">{staff.name}</p>
+                      <p className="text-[10px] text-slate-400">{staff.phone || "Petugas Cuci"}</p>
+                    </div>
+                  </div>
+                  <span className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full ${
+                    staff.isActive ? "bg-emerald-100 text-emerald-700" : "bg-slate-200 text-slate-500"
+                  }`}>
+                    {staff.isActive ? "Aktif" : "Off"}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+
+        </div>
+
       </div>
+
+      {assignStaffTargetOrder && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in">
+          <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-100 relative">
+            <div className="flex items-center justify-between pb-4 border-b border-slate-100">
+              <div>
+                <h3 className="font-black text-base text-slate-900">
+                  Tugaskan Petugas Cuci
+                </h3>
+                <p className="text-xs text-slate-500 font-medium mt-0.5">
+                  Order #ORD-{String(assignStaffTargetOrder.id).padStart(3, "0")} • {assignStaffTargetOrder.vehicle?.brand} {assignStaffTargetOrder.vehicle?.model} ({assignStaffTargetOrder.vehicle?.plateNumber})
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setAssignStaffTargetOrder(null)}
+                className="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center transition cursor-pointer"
+              >
+                <HiX className="w-4 h-4" />
+              </button>
+            </div>
+
+            <form onSubmit={handleAssignStaffSubmit} className="mt-4 space-y-4">
+              <div>
+                <label className="text-xs font-bold text-slate-700 block mb-2">
+                  Daftar Petugas (Aktif &amp; Tidak Aktif):
+                </label>
+                <div className="space-y-2 max-h-64 overflow-y-auto pr-1">
+                  {staffs.length === 0 ? (
+                    <p className="text-xs text-slate-400 italic py-4 text-center">Tidak ada data staf terdaftar.</p>
+                  ) : (
+                    staffs.map((staff) => {
+                      const isSelected = String(selectedStaffId) === String(staff.id);
+                      return (
+                        <div
+                          key={staff.id}
+                          onClick={() => {
+                            if (staff.isActive) {
+                              setSelectedStaffId(staff.id);
+                            }
+                          }}
+                          className={`flex items-center justify-between p-3 rounded-2xl border transition ${
+                            !staff.isActive
+                              ? "opacity-60 bg-slate-50 border-slate-200 cursor-not-allowed"
+                              : isSelected
+                              ? "border-slate-900 bg-slate-900 text-white cursor-pointer shadow-sm"
+                              : "border-slate-200 hover:border-slate-300 bg-white cursor-pointer"
+                          }`}
+                        >
+                          <div className="flex items-center gap-3">
+                            <input
+                              type="radio"
+                              name="staffOption"
+                              checked={isSelected}
+                              disabled={!staff.isActive}
+                              onChange={() => setSelectedStaffId(staff.id)}
+                              className="accent-slate-900 cursor-pointer"
+                            />
+                            <div>
+                              <p className={`text-xs font-bold ${isSelected ? "text-white" : "text-slate-900"}`}>
+                                {staff.name}
+                              </p>
+                              <p className={`text-[10px] ${isSelected ? "text-slate-300" : "text-slate-400"}`}>
+                                {staff.phone || "Teknisi Cuci"}
+                              </p>
+                            </div>
+                          </div>
+
+                          <span
+                            className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full ${
+                              staff.isActive
+                                ? isSelected
+                                  ? "bg-emerald-500 text-white"
+                                  : "bg-emerald-100 text-emerald-700"
+                                : "bg-rose-100 text-rose-700"
+                            }`}
+                          >
+                            {staff.isActive ? "Aktif" : "Tidak Aktif"}
+                          </span>
+                        </div>
+                      );
+                    })
+                  )}
+                </div>
+              </div>
+
+              <div className="flex items-center justify-end gap-2 pt-4 border-t border-slate-100">
+                <button
+                  type="button"
+                  onClick={() => setAssignStaffTargetOrder(null)}
+                  className="px-4 py-2 text-xs font-bold text-slate-600 hover:bg-slate-100 rounded-full transition cursor-pointer"
+                >
+                  Batal
+                </button>
+                <button
+                  type="submit"
+                  disabled={isAssigningStaff || !selectedStaffId}
+                  className="px-5 py-2 bg-slate-900 hover:bg-black disabled:bg-slate-300 disabled:cursor-not-allowed text-white text-xs font-bold rounded-full transition shadow-sm cursor-pointer"
+                >
+                  {isAssigningStaff ? "Menyimpan..." : "Tugaskan Staf"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
     </div>
   );
 };
